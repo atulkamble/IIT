@@ -8,6 +8,23 @@ Deploy a small web app to Kubernetes using infrastructure managed by Terraform, 
 
 ## Delivery flow
 
+### Capstone architecture
+
+Terraform provisions the cluster and agent host. Ansible configures the agent. During a build, the agent publishes an image to GitHub Container Registry, updates the Kubernetes Deployment, and verifies the application through its Service.
+
+```mermaid
+flowchart TD
+  TF["Terraform"] --> Cluster["Kubernetes cluster"]
+  TF --> Agent["Jenkins build agent"]
+  Ansible["Ansible"] -->|configure tooling| Agent
+  Repo["GitHub repository"] -->|source and Jenkinsfile| Agent
+  Agent -->|push image tagged with commit SHA| Registry["GitHub Container Registry"]
+  Agent -->|update Deployment| Cluster
+  Cluster -->|pull image| Registry
+  Cluster -->|expose workload| Service["Application Service"]
+  Agent -->|port-forward and smoke test| Service
+```
+
 | Stage | Input | What to verify |
 | --- | --- | --- |
 | Provision | Terraform configuration and sandbox cloud credentials | The cluster is reachable and the agent host is available. |

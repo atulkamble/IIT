@@ -197,6 +197,19 @@ Check that the user-defined network resolves `iit-web`, verify the tag in Docker
 - A service in `compose.yaml` describes how to build or pull an image and run its containers. Compose gives services in one project a shared default network. Projects may declare additional networks for backend separation.
 - Profiles enable optional services. Here `probe` runs on demand and requests the `web` service by its internal DNS name on port 80. The host port is for access from the host.
 
+### Compose service discovery
+
+The host reaches Nginx through the published port. The probe reaches the same service by its Compose DNS name on the project network.
+
+```mermaid
+flowchart TD
+  Browser["Host browser"] -->|localhost:8080| Port["Published port mapping"]
+  Port --> Web["web · Nginx port 80"]
+  subgraph Network["Compose project network"]
+    Probe["probe · BusyBox"] -->|http://web| Web
+  end
+```
+
 ### Lab steps
 
 1. Save the YAML block as compose.yaml alongside the Session 5 Dockerfile.
@@ -227,6 +240,25 @@ services:
 - The API server exposes the API, etcd stores state, the scheduler assigns Pods, and controllers reconcile desired state. Kubelet and a runtime run workloads on nodes. Services provide discovery. ConfigMaps and Secrets configure workloads.
 - Kubernetes clients submit desired state to the API. The scheduler finds a suitable node for a pending Pod, and kubelet works with the container runtime to start it. Controllers continually reconcile observed state with requested state.
 - A Pod groups containers that share networking. A Deployment manages replicated Pods through ReplicaSets. A Service provides a stable endpoint, and ConfigMaps and Secrets inject configuration. Base64 representation alone does not encrypt a Secret.
+
+### Kubernetes control plane and workers
+
+The API server is the entry point for clients, the scheduler, controllers, and kubelet. On a worker, kubelet uses the container runtime to start and manage the containers in assigned Pods.
+
+```mermaid
+flowchart TD
+  CLI["kubectl"] --> API["API server"]
+  subgraph CP["Control plane"]
+    API <--> Etcd["etcd"]
+    Scheduler["Scheduler"] --> API
+    Controllers["Controllers"] --> API
+  end
+  subgraph Node["Worker node"]
+    Kubelet["Kubelet"] --> Runtime["CRI runtime"]
+    Runtime --> Pods["Pod containers"]
+  end
+  Kubelet <--> API
+```
 
 ### Lab steps
 
@@ -289,6 +321,21 @@ Confirm the node is Ready, the Pod is Running, and the Service has a populated E
 - Scaling a Deployment changes replicas. Updating the Pod template creates a new ReplicaSet and rollout. Readiness determines when updated Pods can accept Service traffic.
 - Ingress needs a reachable controller that implements the rules. The controller routes HTTP to Services based on host and path. CoreDNS separately resolves names such as `iit-app.default.svc.cluster.local` within the cluster.
 
+### Ingress and workload traffic
+
+The Ingress resource configures the controller’s routing rules. Client traffic goes through the controller and Service to ready Pods. CoreDNS handles the separate path for internal Service name lookups.
+
+```mermaid
+flowchart TD
+  Client["HTTP client"] --> Controller["Ingress controller"]
+  Rules["Ingress resource"] -.->|host and path rules| Controller
+  Controller --> Service["ClusterIP Service"]
+  Service --> Pods["Ready Pods"]
+  App["In-cluster client"] --> DNS["CoreDNS"]
+  DNS -.->|returns Service address| App
+  App --> Service
+```
+
 ### Lab steps
 
 1. Use a cluster with an Ingress controller.
@@ -348,6 +395,19 @@ Check `describe-images` for the intended tag and digest. If push is denied, veri
 - EKS manages the Kubernetes control plane. Managed node groups provide compute. ECR pulls use node role permissions for EC2 nodes.
 - The kubeconfig entry identifies the EKS endpoint and uses AWS credentials to get a client token. Cluster access controls decide which AWS identities can operate Kubernetes resources.
 - The kubelet pulls an ECR image before the Pod runs. For EC2 nodes, check the node IAM role and network path. Workload IAM credentials used inside a running Pod serve a different purpose.
+
+### Image publishing and pulls from EKS
+
+The build host publishes a versioned image to ECR. The EC2 worker node uses its node role to pull the referenced image before starting the workload.
+
+```mermaid
+flowchart TD
+  Build["Docker build host"] -->|push tagged image| ECR["Private ECR repository"]
+  CLI["kubectl"] --> API["EKS control plane"]
+  API -->|Pod assigned to node| Worker["EC2 worker node"]
+  Worker -->|pull using node role| ECR
+  Worker --> Pod["Application Pod"]
+```
 
 ### Lab steps
 
@@ -676,6 +736,18 @@ Check that analysis appears under `iit-lab` and compare the command exit status 
 - Prometheus pulls metrics from scrape targets. Labels identify instances and dimensions. PromQL filters and aggregates the resulting time series.
 - Grafana queries the data source from its own server context. Containers on the same Docker network can use container names for addressing. `up=1` means that the last scrape succeeded.
 
+### Metrics collection and dashboards
+
+Prometheus scrapes each target on its configured interval. Grafana queries Prometheus when rendering dashboard panels.
+
+```mermaid
+flowchart TD
+  Prom["Prometheus"] -->|scrape| Exporter["Node exporter"]
+  Prom -->|self-scrape| Metrics["Prometheus metrics endpoint"]
+  Grafana["Grafana"] -->|PromQL query| Prom
+  Reader["Dashboard viewer"] --> Grafana
+```
+
 ### Lab steps
 
 1. Start the tools on the same Docker network.
@@ -730,6 +802,22 @@ Open the Jenkins dashboard, confirm the controller is online, and check that an 
 - Plugins add SCM integration and build steps. GitHub webhooks notify a reachable Jenkins endpoint. A loopback-only controller requires a separately configured reachable HTTPS endpoint for webhook delivery.
 - Freestyle jobs combine SCM checkout, triggers and build steps through the UI. Git plugins clone the repository into a workspace. Webhook integrations respond to events such as a push.
 - A webhook requires network reachability and appropriate endpoint configuration. Use GitHub’s delivery history to distinguish requests that never reached Jenkins from events that did not match the job.
+
+### GitHub push to Jenkins build
+
+A push delivers a webhook to the controller. Jenkins schedules the build, and the agent checks out the selected revision and runs the job.
+
+```mermaid
+sequenceDiagram
+  participant GH as GitHub
+  participant J as Jenkins controller
+  participant A as Build agent
+  GH->>J: Deliver push webhook
+  J->>A: Assign build
+  A->>GH: Fetch source revision
+  GH-->>A: Return source
+  A-->>J: Report result and logs
+```
 
 ### Lab steps
 

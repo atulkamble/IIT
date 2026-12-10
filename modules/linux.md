@@ -312,6 +312,19 @@ Check that `.42` lies in `.0–.63`. Repeat with `.130` and confirm it lies in t
 - Splitting a `/24` into `/26` borrows two bits, producing four blocks. For IPv6, `::` compresses one contiguous run of zero groups and can appear once in an address.
 - Link-local IPv6 addresses are useful on the local link. Multicast reaches a group. Anycast routes a shared address toward an instance selected by routing. EUI-64 is one interface-ID method alongside privacy and stable address generation.
 
+### IPv4 subnet boundaries
+
+A `/24` divides into four `/26` blocks of 64 addresses. The labels show the full address span, including each block’s network and broadcast addresses.
+
+```mermaid
+flowchart TD
+  Net["192.168.10.0/24"]
+  Net --> A[".0/26 · .0–.63"]
+  Net --> B[".64/26 · .64–.127"]
+  Net --> C[".128/26 · .128–.191"]
+  Net --> D[".192/26 · .192–.255"]
+```
+
 ### Lab steps
 
 1. Split a /24 into /26s, inspect IPv6 addresses, and expand an IPv6 documentation address.

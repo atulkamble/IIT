@@ -101,6 +101,8 @@ Launch a test instance from the copied image in the destination Region and check
 - A listener accepts connections on a protocol and port. A listener rule selects a target group. The target group defines backend port, protocol and health checks. The ALB can route different paths or hosts to different groups.
 - The load balancer security group permits traffic from clients. The web server security group permits HTTP from the load balancer security group. A health check needs a reachable target and a path returning a configured success status.
 
+See the [load-balanced web tier](#load-balanced-web-tier) in Session 4 for the ALB, target group, and EC2 traffic path.
+
 ### Lab steps
 
 1. Launch two web servers, create an HTTP target group with path /, and register both.
@@ -126,6 +128,22 @@ Check that each target shows `healthy`, then open the ALB DNS name. If both targ
 - The launch template defines instances. Min and max bound capacity. Desired capacity is the target count. Target tracking adjusts capacity around a metric.
 - A launch template records the AMI, instance type, security group and user data. Reference a template version when you need repeatable launches. User data prepares every new server to answer the target group health check.
 - Desired capacity can move within the min/max bounds. Target tracking tries to keep a metric near a target. Instance warmup gives newly launched capacity time to affect metrics.
+
+### Load-balanced web tier
+
+The ALB forwards client requests to healthy targets. The Auto Scaling group changes capacity and registers instances with the target group. Lifecycle notifications follow a separate path through SNS.
+
+```mermaid
+flowchart TD
+  Client["Browser"] --> ALB["Application Load Balancer"]
+  ALB --> TG["HTTP target group"]
+  TG --> A["EC2 web server · AZ A"]
+  TG --> B["EC2 web server · AZ B"]
+  LT["Launch template"] --> ASG["Auto Scaling group"]
+  ASG -->|manages| A
+  ASG -->|manages| B
+  ASG -.->|launch and terminate notifications| SNS["SNS topic"]
+```
 
 ### Lab steps
 
@@ -242,6 +260,17 @@ Open the presigned URL in a private window, then open the configured website end
 - With versioning enabled, an overwrite creates another version. A normal delete creates a delete marker. Replication rules govern eligible objects and may need additional permissions for KMS-encrypted data. Existing objects can be handled with S3 Batch Replication.
 - Standard suits frequent access, IA trades lower storage rates for access charges and minimum durations, and some Glacier classes require restoration before access. Lifecycle transitions need to account for minimum object sizes, retention periods, and transition costs.
 
+### S3 replication and lifecycle
+
+Versioning retains object versions in each bucket. The replication rule copies eligible objects across Regions, while a lifecycle rule manages versions within the bucket where it is configured.
+
+```mermaid
+flowchart TD
+  Upload["Object upload"] --> Source["Versioned source bucket · Region A"]
+  Source -->|replication rule and IAM role| Dest["Versioned destination bucket · Region B"]
+  Source -->|source lifecycle rule| Policy["Transition or expire eligible versions"]
+```
+
 ### Lab steps
 
 1. Enable versioning on two buckets in different Regions.
@@ -268,6 +297,21 @@ Upload after enabling replication, then check source replication status and the 
 - Relational databases use tables and SQL. DynamoDB is a NoSQL example. RDS manages the database instance and backups.
 - A DB subnet group selects subnets for the DB, and security groups permit database clients. A private RDS endpoint should be reached from a network with access to those subnets.
 - A table defines columns and constraints. The primary key identifies one record. `INSERT` adds data and `SELECT` verifies it. Use the DNS endpoint for TLS hostname verification and following endpoint changes.
+
+### Private RDS connectivity
+
+The database security group permits TCP 3306 from the EC2 client security group. The DB subnet group covers two AZs. The diagram shows one DB instance, as in a Single-AZ lab.
+
+```mermaid
+flowchart TD
+  subgraph VPC["Lab VPC"]
+    VM["EC2 MySQL client"] -->|TLS via RDS endpoint| SG["DB security group"]
+    SG -->|TCP 3306| DB["Private RDS MySQL instance"]
+    Scope["DB subnet group"] --- A["Private subnet · AZ A"]
+    Scope --- B["Private subnet · AZ B"]
+    DB -.->|lab placement| A
+  end
+```
 
 ### Lab steps
 
@@ -327,6 +371,20 @@ Run `aws sts get-caller-identity` before testing. With the lab identity, try one
 - CloudWatch metrics are time series. Dimensions such as an EC2 instance ID distinguish resources. Alarms evaluate periods and thresholds and can notify an SNS topic. EventBridge rules match event payloads and route them to targets.
 - CloudTrail records who called an AWS API, its time, Region and request details. Event history covers recent management events, while a trail or event data store can provide broader retention and configured event types.
 
+### Metrics, events, and audit records
+
+The paths answer different lab questions. Use metrics to track resource behavior, event rules to react to state changes, and audit history to identify API activity.
+
+```mermaid
+flowchart TD
+  EC2["EC2 instance"] -->|CPU metrics| CW["CloudWatch"]
+  CW -->|threshold evaluation| Alarm["CloudWatch alarm"]
+  EC2 -->|state change| EB["EventBridge rule"]
+  EB --> Target["Configured event target"]
+  API["AWS API request"] -->|management event| CT["CloudTrail"]
+  CT --> History["Event history"]
+```
+
 ### Lab steps
 
 1. Inspect EC2 CPUUtilization and S3 bucket storage metrics.
@@ -352,6 +410,22 @@ Compare a timestamped EC2 CPU metric with a CloudTrail start or stop event. Conf
 - A public subnet routes internet traffic to an internet gateway. A private subnet can reach the internet through a NAT gateway. A public IPv4 address is needed for direct IPv4 internet access through the IGW.
 - Route tables select the most specific matching destination. A subnet uses its explicitly associated table or the VPC main table. The local route covers traffic within the VPC.
 - A public NAT gateway accepts connections initiated from private subnets and sends them through an IGW using its Elastic IP. For multi-AZ availability, consider one NAT gateway per AZ with private routes aligned by AZ.
+
+### Public and private subnet routes
+
+The private instance initiates outbound IPv4 traffic through the public NAT gateway. The public instance uses the internet gateway directly when it has a public IPv4 address. Route table associations determine which path applies.
+
+```mermaid
+flowchart TD
+  subgraph VPC["Lab VPC"]
+    Priv["Private EC2 instance"] --> PR["Private route table"]
+    PR -->|default route| NAT["NAT gateway · public subnet"]
+    Pub["Public EC2 instance"] --> PU["Public route table"]
+    NAT --> PU
+    PU -->|default route| IGW["Internet gateway"]
+  end
+  IGW --> Internet["Internet"]
+```
 
 ### Lab steps
 
@@ -380,6 +454,22 @@ The private instance should report the NAT Elastic IP when calling the test endp
 - Peers require non-overlapping CIDRs and routes in both directions. Peering is non-transitive.
 - Peering lets supported traffic use private addresses between connected VPCs. An accepted connection alone creates neither the subnet routes nor the security rules needed to pass traffic.
 - Both route tables must point their remote CIDR entries at the same peering connection. Network ACLs must allow both directions, and DNS resolution options may be needed if you use names instead of private IPs.
+
+### Routes between peered VPCs
+
+Each participating subnet needs a route for the other VPC’s CIDR. The two directions use the same peering connection, and the workload security rules still apply.
+
+```mermaid
+flowchart TD
+  subgraph A["VPC A · 10.0.0.0/16"]
+    Client["EC2 client"] <--> RA["Subnet route to 10.1.0.0/16"]
+  end
+  subgraph B["VPC B · 10.1.0.0/16"]
+    RB["Subnet route to 10.0.0.0/16"] <--> Web["EC2 web server"]
+  end
+  RA <--> Peer["VPC peering connection"]
+  Peer <--> RB
+```
 
 ### Lab steps
 
