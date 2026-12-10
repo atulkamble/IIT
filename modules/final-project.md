@@ -6,6 +6,16 @@
 
 Deploy a small web app to Kubernetes using infrastructure managed by Terraform, a Jenkins build agent configured through Ansible, and an image published to GitHub Container Registry.
 
+## Delivery flow
+
+| Stage | Input | What to verify |
+| --- | --- | --- |
+| Provision | Terraform configuration and sandbox cloud credentials | The cluster is reachable and the agent host is available. |
+| Configure | Ansible inventory and agent playbook | The Jenkins agent can run Git, Docker, and kubectl. |
+| Package | Git commit and Dockerfile | GitHub Container Registry has an image tagged with the source commit. |
+| Deploy | Registry image, Deployment and Service | Kubernetes completes the rollout and the Service has ready endpoints. |
+| Test | Application endpoint | The request succeeds and the response contains the expected page text. |
+
 ## Points to remember
 
 - Use an immutable image tag based on the source commit. Roll back by restoring a known-good Deployment revision.
@@ -43,3 +53,11 @@ forward_pid=$!
 trap 'kill "$forward_pid" 2>/dev/null || true' EXIT
 curl --retry 5 --retry-connrefused -fsS http://127.0.0.1:18080/ | grep -F 'IIT'
 ```
+
+## Verify and troubleshoot
+
+- **Provisioning fails.** Check the Terraform error against the active cloud account, Region, and permissions. Review the plan again before retrying.
+- **The image push fails.** Verify the registry hostname, package owner and Jenkins credential scope. Compare the image tag with the checked-out Git revision.
+- **The rollout stalls.** Inspect the Deployment and Pods with `kubectl -n iit get deploy,pods` and use `kubectl -n iit describe pod POD_NAME` to check pull errors, scheduling events or failed readiness probes.
+- **The smoke test fails after rollout.** Check the Service selector and target port, then inspect EndpointSlices with `kubectl -n iit get endpointslices`. If the endpoint responds, compare the response text with the expected marker in the smoke test.
+- **The new revision is unhealthy.** Roll back, repeat the same smoke test, and record the failing and restored commit tags with the Jenkins build links.
