@@ -6,7 +6,7 @@
 | Module | Sessions | Duration |
 | --- | ---: | --- |
 | [Linux](modules/linux.md) | 12 | 30 hours |
-| [AWS](modules/aws.md) | 18 + account setup |  |
+| [AWS](modules/aws.md) | 18 |  45 hours |
 | [DevOps](modules/devops.md) | 24 | 60 hours |
 | [Final project](modules/final-project.md) | 1 recorded capstone | 4 hours |
 
