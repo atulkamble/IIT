@@ -1,14 +1,14 @@
 # IIT Batch Notes
 
-**Instructor** Atul Kamble  
+**Instructor** · Atul Kamble  
 [LinkedIn](https://www.linkedin.com/in/atuljkamble/) · [GitHub](https://github.com/atulkamble)
 
-| Module | Coverage |
-| --- | --- |
-| [Linux](modules/linux.md) | 12 sessions · 30 hours |
-| [AWS](modules/aws.md) | Account setup and 18 sessions |
-| [DevOps](modules/devops.md) | 24 sessions · 60 hours |
-| [Final project](modules/final-project.md) | Recorded capstone · 4 hours |
+| Module | Sessions | Duration |
+| --- | ---: | --- |
+| [Linux](modules/linux.md) | 12 | 30 hours |
+| [AWS](modules/aws.md) | 18 + account setup |  |
+| [DevOps](modules/devops.md) | 24 | 60 hours |
+| [Final project](modules/final-project.md) | 1 recorded capstone | 4 hours |
 
 ## How to use these notes
 
@@ -17,4 +17,6 @@
 3. Follow **Lab steps**, run the examples in the listed environment, and check **Verify your result** before moving on.
 
 ## Running the examples
- Replace lab-specific variables such as `$AWS_REGION`, `$BUCKET`, and `$REPOSITORY_URL` before running the examples. Commands use Bash unless the session calls for PowerShell or another console.
+
+- **Replace lab values.** Set variables such as `$AWS_REGION`, `$BUCKET`, and `$REPOSITORY_URL` for your environment.
+- **Use the indicated shell.** Commands use Bash unless the example specifies PowerShell or another console.

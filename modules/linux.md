@@ -8,30 +8,34 @@ Use a disposable Linux VM with a non-root account and sudo access. Commands assu
 
 ## Sessions
 
-1. [Linux essentials](#session-1--linux-essentials)
-2. [Filesystem hierarchy](#session-2--filesystem-hierarchy)
-3. [Text editors](#session-3--text-editors)
-4. [Text processing](#session-4--text-processing)
-5. [Users and groups](#session-5--users-and-groups)
-6. [Permissions and ACLs](#session-6--permissions-and-acls)
-7. [Bash fundamentals](#session-7--bash-fundamentals)
-8. [Bash control flow](#session-8--bash-control-flow)
-9. [System administration](#session-9--system-administration)
-10. [IPv4 and CIDR](#session-10--ipv4-and-cidr)
-11. [Subnetting and IPv6](#session-11--subnetting-and-ipv6)
-12. [Networking and firewalls](#session-12--networking-and-firewalls)
+| Session | Topic |
+| ---: | --- |
+| 1 | [Linux essentials](#session-1--linux-essentials) |
+| 2 | [Filesystem hierarchy](#session-2--filesystem-hierarchy) |
+| 3 | [Text editors](#session-3--text-editors) |
+| 4 | [Text processing](#session-4--text-processing) |
+| 5 | [Users and groups](#session-5--users-and-groups) |
+| 6 | [Permissions and ACLs](#session-6--permissions-and-acls) |
+| 7 | [Bash fundamentals](#session-7--bash-fundamentals) |
+| 8 | [Bash control flow](#session-8--bash-control-flow) |
+| 9 | [System administration](#session-9--system-administration) |
+| 10 | [IPv4 and CIDR](#session-10--ipv4-and-cidr) |
+| 11 | [Subnetting and IPv6](#session-11--subnetting-and-ipv6) |
+| 12 | [Networking and firewalls](#session-12--networking-and-firewalls) |
 
 ## Session 1 · Linux essentials
 
 ### Points to remember
 
-- The kernel manages hardware and processes. The shell interprets commands. Ubuntu, RHEL and Amazon Linux are distributions with different package ecosystems.
+- **Kernel and shell.** The kernel manages hardware and processes. The shell interprets commands. Ubuntu, RHEL and Amazon Linux are distributions with different package ecosystems.
 - A command such as `ls -la` consists of a program name and two short options. Bash parses that command and starts the program, which asks the kernel for directory entries.
 - Amazon Linux 2023 and RHEL typically use `dnf`, while Ubuntu uses `apt`. Windows commonly uses drive letters, while Linux mounts storage into a single directory tree rooted at `/`.
 
 ### Lab steps
 
-1. Launch an Amazon Linux EC2 instance, restrict inbound SSH to your IP, protect the key locally, then connect and identify the OS and logged-in user.
+1. Launch an Amazon Linux EC2 instance and restrict inbound SSH to your IP.
+2. Protect the private key locally, then connect with SSH.
+3. Identify the OS and the logged-in user.
 
 ### Commands
 
@@ -44,15 +48,24 @@ pwd; ls -la; whoami; uname -r; cat /etc/os-release
 
 ### Verify your result
 
-Compare `whoami`, `uname -r`, and `/etc/os-release`. They identify the current user, kernel release, and distribution respectively.
+> **Check.** Compare `whoami`, `uname -r`, and `/etc/os-release`. They identify the current user, kernel release, and distribution respectively.
 
 ## Session 2 · Filesystem hierarchy
 
 ### Points to remember
 
-- /etc stores configuration, /var stores changing data, /usr contains installed software, and /home contains user homes. Absolute paths start at /.
+- **Filesystem layout.** /etc stores configuration, /var stores changing data, /usr contains installed software, and /home contains user homes. Absolute paths start at /.
 - `$HOME` is the default personal directory and remains the same when you run `cd`. `pwd` prints the current working directory, which changes with navigation.
 - `.` means the current directory, `..` means its parent, and `~` expands to the current user’s home directory at the start of an unquoted word. Mount points such as `/mnt` fit into the same directory tree as ordinary folders.
+
+### Common directories
+
+| Path | Purpose |
+| --- | --- |
+| `/home` | Personal directories |
+| `/etc` | System and application configuration |
+| `/var` | Logs and other changing data |
+| `/usr` | Installed programs and shared resources |
 
 ### Lab steps
 
@@ -72,13 +85,13 @@ cd -
 
 ### Verify your result
 
-After `cd ..`, `pwd` should end in `iit-lab`. `cd -` returns you to the previous directory, `iit-lab/files`.
+> **Check.** After `cd ..`, `pwd` should end in `iit-lab`. `cd -` returns you to the previous directory, `iit-lab/files`.
 
 ## Session 3 · Text editors
 
 ### Points to remember
 
-- Vim starts in Normal mode. Insert mode writes text, Visual mode selects text, and colon commands save or quit. Nano shows shortcuts on screen.
+- **Editor modes.** Vim starts in Normal mode. Insert mode writes text, Visual mode selects text, and colon commands save or quit. Nano shows shortcuts on screen.
 - Vim starts in Normal mode, where `dd` deletes a line, `yy` copies one, `p` pastes, and `u` undoes the previous change. Use `v` to enter Visual mode and `Esc` to return to Normal mode.
 - `:w` writes, `:q` quits, and `:q!` discards unsaved changes. In Nano, `^` denotes Ctrl. Use Ctrl+W to search.
 
@@ -97,19 +110,21 @@ cat notes.txt
 
 ### Verify your result
 
-Reopen `notes.txt` and check both lines. In Vim, type `/keyword` then Enter and press `n` to find the next match.
+> **Check.** Reopen `notes.txt` and check both lines. In Vim, type `/keyword` then Enter and press `n` to find the next match.
 
 ## Session 4 · Text processing
 
 ### Points to remember
 
-- A pipe passes stdout. > overwrites, >> appends, and 2>&1 sends stderr to the current stdout destination. uniq groups adjacent duplicates.
+- **Pipes and redirection.** A pipe passes stdout. > overwrites, >> appends, and 2>&1 sends stderr to the current stdout destination. uniq groups adjacent duplicates.
 - File descriptor `1` is stdout and `2` is stderr. In `command >all.log 2>&1`, the shell first redirects stdout to `all.log` and then sends stderr to that same destination. Redirection order matters.
 - `grep -n` reports matching line numbers. `cut -d, -f2` extracts the second comma-delimited field from simple records. Quoted commas in CSV require a CSV parser.
 
 ### Lab steps
 
-1. Create duplicate records, inspect the file, filter a field, and count matching values.
+1. Create a small file with duplicate records and inspect its contents.
+2. Extract the team field after skipping the header.
+3. Sort the values, count the duplicates, and search for the Ops records.
 
 ### Commands
 
@@ -126,13 +141,13 @@ grep -n ',ops$' teams.csv && printf 'Found Ops\n'
 
 ### Verify your result
 
-The sample file contains four lines including its header. After excluding the header, the pipeline should print `1 dev` and `2 ops`.
+> **Check.** The sample file contains four lines including its header. After excluding the header, the pipeline should print `1 dev` and `2 ops`.
 
 ## Session 5 · Users and groups
 
 ### Points to remember
 
-- Root has UID 0. System accounts run services and regular accounts represent people. /etc/passwd stores identity, /etc/group stores groups, and /etc/shadow stores restricted password metadata.
+- **Account types.** Root has UID 0. System accounts run services and regular accounts represent people. /etc/passwd stores identity, /etc/group stores groups, and /etc/shadow stores restricted password metadata.
 - Each user has a UID, a primary group, and optional supplementary groups. `usermod -aG` appends membership. Without `-a`, `-G` replaces the supplementary group list.
 - `sudo -iu learner` starts a login environment for the target user. `su - learner` switches to that user through `su`, typically using the target account’s password when called by a regular user.
 
@@ -154,15 +169,23 @@ sudo -iu learner id
 
 ### Verify your result
 
-Run `id` as `learner` and check the `iitlab` supplementary group. Existing login sessions may need to be restarted to see added memberships.
+> **Check.** Run `id` as `learner` and check the `iitlab` supplementary group. Existing login sessions may need to be restarted to see added memberships.
 
 ## Session 6 · Permissions and ACLs
 
 ### Points to remember
 
-- Read, write, and execute are 4, 2, and 1. On directories execute enables traversal. ACL entries and the ACL mask determine effective access.
+- **Permission bits.** Read, write, and execute are 4, 2, and 1. On directories execute enables traversal. ACL entries and the ACL mask determine effective access.
 - `640` gives the owner read/write, the group read, and others no access. On a directory, read lists names, write changes entries when traversal is allowed, and execute traverses the directory.
 - A named ACL adds access for an explicit user or group. `getfacl` shows the mask and any effective permissions it limits. Access also requires traversal permission on every parent directory.
+
+### Permission bits
+
+| Bit | File | Directory |
+| --- | --- | --- |
+| `r` · 4 | Read contents | List entry names |
+| `w` · 2 | Change contents | Change entries when traversal is permitted |
+| `x` · 1 | Execute | Traverse |
 
 ### Lab steps
 
@@ -184,13 +207,13 @@ ls -l private.txt
 
 ### Verify your result
 
-Look for `user:learner:r--` in `getfacl`. An actual read also depends on the path to the file, so use a traversable lab directory when testing `sudo -u learner cat`.
+> **Check.** Look for `user:learner:r--` in `getfacl`. An actual read also depends on the path to the file, so use a traversable lab directory when testing `sudo -u learner cat`.
 
 ## Session 7 · Bash fundamentals
 
 ### Points to remember
 
-- A shebang selects an interpreter when the file is executed directly. Exported variables are inherited by child processes. Quote expanded user input.
+- **Script execution.** A shebang selects an interpreter when the file is executed directly. Exported variables are inherited by child processes. Quote expanded user input.
 - `read -r` preserves backslashes. `[[ -n "$name" ]]` tests for a nonempty string, and `-eq` compares integers. `$(( ... ))` expands an arithmetic expression to a value.
 - A command exits with status 0 for success. `&&` runs its right side only when its left side succeeds. Inside `[[ ... ]]`, it combines conditional tests.
 
@@ -213,13 +236,13 @@ fi
 
 ### Verify your result
 
-Enter `Asha` and confirm the script prints `Hello Asha. Linux has 12 sessions.` Repeat with an empty name to see how the condition behaves.
+> **Check.** Enter `Asha` and confirm the script prints `Hello Asha. Linux has 12 sessions.` Repeat with an empty name to see how the condition behaves.
 
 ## Session 8 · Bash control flow
 
 ### Points to remember
 
-- Use if for conditions, case for matching patterns, and functions for reusable operations. break exits the current loop and continue skips an iteration.
+- **Control flow.** Use if for conditions, case for matching patterns, and functions for reusable operations. break exits the current loop and continue skips an iteration.
 - `for` processes a list. `while` repeats while a condition succeeds, and `until` repeats until one succeeds. Check that the loop updates the variable used in its condition.
 - Functions receive their own positional arguments such as `$1`. In nested loops, `break` exits the innermost loop by default, and `continue` advances that loop to its next iteration.
 
@@ -248,13 +271,13 @@ until (( n == 0 )); do n=$(( n - 1 )); done
 
 ### Verify your result
 
-`dev` should print the lab message followed by 1 and 3. `prod` should stop with exit code 1. Run `echo $?` immediately after the second invocation.
+> **Check.** `dev` should print the lab message followed by 1 and 3. `prod` should stop with exit code 1. Run `echo $?` immediately after the second invocation.
 
 ## Session 9 · System administration
 
 ### Points to remember
 
-- systemd manages services and journald collects logs. Cron runs with a limited environment. A tar listing verifies archive contents before extraction.
+- **Services and scheduling.** systemd manages services and journald collects logs. Cron runs with a limited environment. A tar listing verifies archive contents before extraction.
 - `ps` inspects processes and `kill` sends a signal. The default is SIGTERM, which lets most processes shut down cleanly. `systemctl` inspects or changes service state and `journalctl` reads service logs.
 - A cron entry uses minute, hour, day of month, month, and day of week before its command. Use absolute paths for binaries since cron’s environment can differ from your shell.
 
@@ -279,13 +302,13 @@ crontab -l
 
 ### Verify your result
 
-List the archive before extracting. For a stronger check, extract it into a new scratch directory and compare a restored file with the original. After a minute, check that the cron log contains a timestamp.
+> **Check.** List the archive before extracting. For a stronger check, extract it into a new scratch directory and compare a restored file with the original. After a minute, check that the cron log contains a timestamp.
 
 ## Session 10 · IPv4 and CIDR
 
 ### Points to remember
 
-- IPv4 has 32 bits. CIDR prefix length gives the network portion. Historical classes A/B/C used /8, /16 and /24, D is multicast, and E is reserved. Private ranges are 10/8, 172.16/12 and 192.168/16.
+- **Address structure.** IPv4 has 32 bits. CIDR prefix length gives the network portion. Historical classes A/B/C used /8, /16 and /24, D is multicast, and E is reserved. Private ranges are 10/8, 172.16/12 and 192.168/16.
 - `/26` leaves 6 host bits, so each block contains `2^6 = 64` addresses. Its mask is `255.255.255.192` and block boundaries in the final octet are 0, 64, 128 and 192.
 - For a traditional IPv4 subnet such as this one, the first address identifies the network and the last is broadcast. RFC 1918 private space typically uses NAT or routing through another service for public internet access.
 
@@ -302,13 +325,13 @@ python3 -c 'import ipaddress; n=ipaddress.ip_interface("192.168.10.42/26").netwo
 
 ### Verify your result
 
-Check that `.42` lies in `.0–.63`. Repeat with `.130` and confirm it lies in the `.128–.191` block.
+> **Check.** Check that `.42` lies in `.0–.63`. Repeat with `.130` and confirm it lies in the `.128–.191` block.
 
 ## Session 11 · Subnetting and IPv6
 
 ### Points to remember
 
-- Borrowing two prefix bits yields four subnets. IPv6 uses 128 bits, supports unicast, multicast and anycast, and has no broadcast. EUI-64 inserts ff:fe and flips the U/L bit. Dual stack runs both protocols.
+- **Subnet size and IPv6.** Borrowing two prefix bits yields four subnets. IPv6 uses 128 bits, supports unicast, multicast and anycast, and has no broadcast. EUI-64 inserts ff:fe and flips the U/L bit. Dual stack runs both protocols.
 - Splitting a `/24` into `/26` borrows two bits, producing four blocks. For IPv6, `::` compresses one contiguous run of zero groups and can appear once in an address.
 - Link-local IPv6 addresses are useful on the local link. Multicast reaches a group. Anycast routes a shared address toward an instance selected by routing. EUI-64 is one interface-ID method alongside privacy and stable address generation.
 
@@ -339,13 +362,13 @@ ip -6 address show
 
 ### Verify your result
 
-Expect IPv4 networks ending in `.0/26`, `.64/26`, `.128/26`, and `.192/26`. Expand `2001:db8::1` and count eight groups.
+> **Check.** Expect IPv4 networks ending in `.0/26`, `.64/26`, `.128/26`, and `.192/26`. Expand `2001:db8::1` and count eight groups.
 
 ## Session 12 · Networking and firewalls
 
 ### Points to remember
 
-- Check interface, route, DNS, listening socket, and firewall in order. ip and ss are current alternatives to ifconfig and netstat.
+- **Troubleshooting order.** Check interface, route, DNS, listening socket, and firewall in order. ip and ss are current alternatives to ifconfig and netstat.
 - `ip route` shows how the machine selects a path. `dig` tests name resolution. `ss -lntup` identifies listening sockets. `ping` and `traceroute` can be filtered even when a TCP application works.
 - A service bound to `127.0.0.1` accepts local connections. A service bound to an externally reachable interface can accept remote connections if host and cloud firewalls allow it.
 
@@ -369,4 +392,4 @@ sudo iptables -S              # iptables systems
 
 ### Verify your result
 
-If HTTP fails, check the resolved IP, then the route, then the listening address and port. Use `curl -v` from the client to separate a connection failure from an HTTP response.
+> **Check.** If HTTP fails, check the resolved IP, then the route, then the listening address and port. Use `curl -v` from the client to separate a connection failure from an HTTP response.

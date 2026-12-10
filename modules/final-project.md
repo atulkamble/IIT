@@ -2,7 +2,7 @@
 
 [Course index](../README.md)
 
-**Recorded lab · 4 hours**
+*Recorded lab · 4 hours*
 
 Deploy a small web app to Kubernetes using infrastructure managed by Terraform, a Jenkins build agent configured through Ansible, and an image published to GitHub Container Registry.
 
@@ -27,11 +27,11 @@ flowchart TD
 
 | Stage | Input | What to verify |
 | --- | --- | --- |
-| Provision | Terraform configuration and sandbox cloud credentials | The cluster is reachable and the agent host is available. |
-| Configure | Ansible inventory and agent playbook | The Jenkins agent can run Git, Docker, and kubectl. |
-| Package | Git commit and Dockerfile | GitHub Container Registry has an image tagged with the source commit. |
-| Deploy | Registry image, Deployment and Service | Kubernetes completes the rollout and the Service has ready endpoints. |
-| Test | Application endpoint | The request succeeds and the response contains the expected page text. |
+| **Provision** | Terraform configuration and sandbox cloud credentials | The cluster is reachable and the agent host is available. |
+| **Configure** | Ansible inventory and agent playbook | The Jenkins agent can run Git, Docker, and kubectl. |
+| **Package** | Git commit and Dockerfile | GitHub Container Registry has an image tagged with the source commit. |
+| **Deploy** | Registry image, Deployment and Service | Kubernetes completes the rollout and the Service has ready endpoints. |
+| **Test** | Application endpoint | The request succeeds and the response contains the expected page text. |
 
 ## Points to remember
 
