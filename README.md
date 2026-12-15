@@ -30,3 +30,11 @@ Before taking the 60-question Azure DevOps assessment, review the [Azure DevOps 
 
 - **Replace lab values.** Set variables such as `$AWS_REGION`, `$BUCKET`, and `$REPOSITORY_URL` for your environment.
 - **Use the indicated shell.** Commands use Bash unless the example specifies PowerShell or another console.
+
+| No. | Assessment | Student Quiz Link |
+|---|---|---|
+| 1 | Linux | [Attempt Linux Test](https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=DQSIkWdsW0yxEjajBLZtrQAAAAAAAAAAAAa__cRKu21UOUM0T01WQ01aUUtJQUpYV1Q1MFhOMEtFUC4u) |
+| 2 | AWS | [Attempt AWS Test](https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=DQSIkWdsW0yxEjajBLZtrQAAAAAAAAAAAAa__cRKu21UQTFYR0NRNTRQQUxBUjVBTEtTV09VSVFMOC4u) |
+| 3 | Azure | [Attempt Azure Test](https://forms.cloud.microsoft/r/0WdUpjjttG) |
+| 4 | Azure DevOps | [Attempt Azure DevOps Test](https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=DQSIkWdsW0yxEjajBLZtrQAAAAAAAAAAAAa__cRKu21UQUJCNVJJTU9XTEdLN05XQlgwME1DSU1PVS4u) |
+| 5 | DevOps | [Attempt DevOps Test](https://forms.cloud.microsoft/r/7MbZwkYK7Q) |
