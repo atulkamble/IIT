@@ -10,6 +10,8 @@
 | [DevOps](modules/devops.md) | 24 | 60 hours |
 | [Final project](modules/final-project.md) | 1 recorded capstone | 4 hours |
 
+Before taking the 60-question Linux assessment, review the [Linux quiz notes](modules/linux-quiz-notes.md).
+
 ## How to use these notes
 
 1. Follow the modules in order. Linux covers the shell, operating system and networking skills used in the AWS and DevOps labs.
