@@ -16,6 +16,8 @@ Before taking the 60-question DevOps assessment, review the [DevOps quiz notes](
 
 Before taking the 60-question AWS assessment, review the [AWS quiz notes](modules/aws-quiz-notes.md).
 
+Before taking the 60-question Azure assessment, review the [Azure quiz notes](modules/azure-quiz-notes.md).
+
 ## How to use these notes
 
 1. Follow the modules in order. Linux covers the shell, operating system and networking skills used in the AWS and DevOps labs.
