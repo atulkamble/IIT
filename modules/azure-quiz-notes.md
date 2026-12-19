@@ -268,3 +268,415 @@ Apply all five Well-Architected pillars to an order API. Test recovery (**reliab
 6. A deployment succeeds but the app gets 403 from storage. Describe one identity check and one network check.
 
 **Further reading** — [Azure networking FAQ](https://learn.microsoft.com/azure/virtual-network/virtual-networks-faq) · [Storage redundancy](https://learn.microsoft.com/azure/storage/common/storage-redundancy) · [Cosmos DB consistency](https://learn.microsoft.com/azure/cosmos-db/consistency-levels) · [Well-Architected Framework](https://learn.microsoft.com/azure/well-architected/)
+
+---
+
+## 19. Azure assessment roadmap — all 60 scored questions
+
+The Microsoft Azure Test has two required identity fields and **60 scored MCQs** (questions 3–62). Use these study objectives to prepare, not simply memorise answer choices.
+
+| Assessment questions | Coverage | Questions | Revision focus |
+|---|---|---:|---|
+| 3–5 | Git, containers, DNS | 3 | Stage one file; Linux shared kernel; nslookup |
+| 6–8 | Cloud, Azure CLI, SLA | 3 | Hybrid model; current subscription/tenant; uptime calculation |
+| 9–11 | Governance and cost | 3 | Management groups; policy vs RBAC; budget alert |
+| 12–17 | Azure Storage | 6 | Azure Files; archive; SAS; ZRS; blob versions; static website |
+| 18–20 | Compute | 3 | Deallocate; Bastion; VM Scale Sets |
+| 21–28 | Networking | 8 | CIDR, NSG, ASG, non-overlap, peering, Private Link, VPN, UDR |
+| 29–31 | Traffic | 3 | Load Balancer, Application Gateway WAF, Front Door |
+| 32–34 | Entra ID | 3 | Authorisation, PIM, Conditional Access |
+| 35–37 | App Service | 3 | Deployment slots, managed identity, scale out |
+| 38–40 | Monitoring | 3 | KQL, action groups, Application Insights |
+| 41–43 | Recovery | 3 | RPO, Site Recovery, file recovery |
+| 44–46 | SQL | 3 | SQL on VM, PITR, active geo-replication |
+| 47–49 | Cosmos DB | 3 | RU/s, hot partition, session consistency |
+| 50–52 | IaC | 3 | Bicep what-if, Terraform init, parameters |
+| 53–55 | Containers and AKS | 3 | ACR, kubectl scale, ImagePullBackOff |
+| 56–58 | Serverless | 3 | Function triggers, Logic Apps, idempotency |
+| 59–61 | Messaging | 3 | Service Bus, Event Hubs, Event Grid |
+| 62 | Key management | 1 | Customer-managed key for Storage |
+
+## 20. Core terms, differences and key facts
+
+| Term | Definition | Exam clue |
+|---|---|---|
+| Management group | Governance scope for related subscriptions | Common inherited policy across subscriptions |
+| Azure RBAC | Who can perform which action at what scope | Successfully signed in but cannot create VM |
+| Azure Policy | Audits or restricts resource configuration | RequestDisallowedByPolicy |
+| Resource group | Logical lifecycle/management container | Not a network isolation boundary |
+| NSG | Stateful network filter at subnet/NIC scope | Lower matching priority number wins |
+| ASG | Group NIC IP configurations by workload role | Avoid maintaining IP lists in NSG rules |
+| SAS | Scoped, time-bounded signed storage access | Share one private blob temporarily |
+| Private endpoint | Private VNet IP for supported service | Blob hostname must resolve to private IP |
+| Service endpoint | Secure subnet access to supported public service endpoint | Does not allocate a private endpoint IP |
+| RPO | Maximum tolerated data loss in time | 15 minutes of writes may be lost |
+| RTO | Maximum tolerated interruption | Restore service within 30 minutes |
+| Idempotency | Repeated request produces no duplicate business effect | Prevent duplicate order charging |
+
+**Identity vs governance:** authentication verifies the identity; authorisation determines what it can do; Azure Policy can deny a noncompliant deployment even when Contributor RBAC grants resource-write permissions. Check principal, scope and applicable role, followed by policy assignment, allowed regions/SKUs, and resource constraints.
+
+### Azure scopes and policy inheritance
+
+~~~mermaid
+flowchart TD
+  MG["Management group"] --> SU["Subscription"]
+  SU --> RG["Resource group"]
+  RG --> VM["Virtual machine"]
+  RG --> ST["Storage account"]
+  MG -. "Inherited Policy" .-> SU
+~~~
+
+## 21. Git, Linux and DNS — questions 3–5
+
+~~~bash
+git status
+git diff -- main.bicep
+git add main.bicep
+git diff --cached -- main.bicep
+git commit -m "Update infrastructure"
+git log -- main.bicep
+
+nslookup app.example.com
+dig app.example.com
+curl -I https://app.example.com
+~~~
+
+- `git add main.bicep` stages **only that path**, not every modified file.
+- `git status` reports state; `git log` shows commit history; `git diff` inspects changes.
+- Ordinary Linux containers on one host share the **host kernel**, not each container's writable layer or environment by default.
+- If an application works by IP but not hostname, check DNS resolution first with `nslookup`. A successful IP ping does not prove DNS is healthy.
+
+## 22. Cloud, CLI, SLA, Policy and budgets — questions 6–11
+
+| Model | Description | Example |
+|---|---|---|
+| Public cloud | Provider-hosted shared cloud infrastructure | Azure subscription resources |
+| Private cloud | Cloud infrastructure dedicated to one organisation | Organisation-managed private platform |
+| Hybrid cloud | Integrated private and public environments | On-prem private cloud linked to Azure |
+
+~~~bash
+az login
+az account list -o table
+az account set --subscription "<subscription-id>"
+az account show --query "{name:name,subscription:id,tenant:tenantId}" -o json
+az group list -o table
+~~~
+
+**SLA arithmetic:** 30 days × 24 × 60 = **43,200 minutes**. For 99.9% availability, maximum mathematical unavailable minutes = 43,200 × 0.001 = **43.2 minutes**. For 99.99%, it is **4.32 minutes**. These are arithmetic illustrations; contractual Azure SLAs can have exclusions and their own measurement rules.
+
+**Budget example:** ₹10,000 × 80% = ₹8,000. At that actual-cost threshold, configured email notifications can fire once reported costs meet the alert conditions. **A budget does not automatically shut off or deallocate cloud resources.** Cost reporting may lag usage.
+
+## 23. Storage choices, recovery and encryption — questions 12–17 and 62
+
+| Requirement | Service/feature | Why |
+|---|---|---|
+| Several Windows VMs mount a shared managed SMB location | Azure Files | Managed shared file system |
+| Rarely read object, retrieval delay acceptable | Blob Archive | Offline tier, requires rehydration |
+| Read one private blob for 15 minutes | Short-lived read-only blob SAS | Resource-specific delegated access |
+| Synchronise copies across zones, same region only | ZRS | Synchronous zone redundancy |
+| Keep earlier state after blob overwrites | Blob versioning | Stores previous object versions |
+| Publish static HTML website | Storage static website with `$web` | Special website container |
+| Customer controls storage encryption key rotation | Customer-managed key with Key Vault | Managed identity needs key permissions |
+
+**Blob access tiers:** Hot and Cool are online. Cold is another infrequent-access online tier where supported. Archive is offline: rehydrate to an online tier before attempting to access content. Account keys have broad reach; prefer scoped Entra identities or short-lived SAS. Keep SAS URLs confidential.
+
+| Redundancy | Replication | Main distinction |
+|---|---|---|
+| LRS | Copies at one physical location | No protection from site loss |
+| ZRS | Synchronous replicas across zones in one region | No cross-region copy |
+| GRS | Local copies plus asynchronous second region | Replication lag possible |
+| RA-GRS | GRS with read access to secondary | Secondary reads supported |
+
+**Overwrite vs deletion:** versioning helps preserve past blob content after writes; soft delete supports recovering deleted content within configured retention. Container soft delete by itself is not an overwrite version-history mechanism.
+
+**Storage CMK checklist:** create/configure a supported Key Vault/Managed HSM key, enable protection features required by the storage integration, assign the storage account managed identity the necessary key operations (for example Key Vault Crypto Service Encryption User with Azure RBAC), configure storage encryption to use the customer-managed key, plan version rotation and monitoring. Do not disable/delete a key relied on by live data.
+
+## 24. Virtual machines and scale — questions 18–20
+
+~~~bash
+az vm list -g rg-azure-lab -d -o table
+az vm get-instance-view -g rg-azure-lab -n labvm
+az vm stop -g rg-azure-lab -n labvm
+az vm deallocate -g rg-azure-lab -n labvm
+~~~
+
+**Stop vs deallocate:** stopping the guest does not necessarily release its compute allocation. `az vm deallocate` releases compute allocation; managed disks and other retained resources can still be billed. Verify actual allocation state.
+
+| Requirement | Correct choice |
+|---|---|
+| Browser-based SSH/RDP to private VM without per-VM public IP | Azure Bastion |
+| Fleet of equivalent VMs with CPU-driven capacity change | VM Scale Sets with autoscale |
+| Isolate workloads across physical datacenter infrastructure | Availability zones (where supported) |
+| Preserve disk point-in-time contents | Managed disk snapshot |
+
+VM Scale Sets use desired instance counts, a common instance model and scaling rules. Configure minimum/maximum capacity, scale-out and scale-in signals, and cooldown, and monitor the health and statefulness of the application.
+
+## 25. VNet addressing, NSGs, routes and endpoints — questions 21–28
+
+**Formula:** total IPv4 addresses for /p = 2^(32−p). Azure reserves the **first four and last address** of a standard subnet (five total). Therefore /27 means 32 − 5 = **27 assignable**.
+
+| CIDR | Total | Azure assignable |
+|---|---:|---:|
+| /24 | 256 | 251 |
+| /25 | 128 | 123 |
+| /26 | 64 | 59 |
+| /27 | 32 | 27 |
+| /28 | 16 | 11 |
+
+**Worked overlap example:** Given VNet `10.42.0.0/16` and existing subnet `10.42.1.0/24`, choose `10.42.2.0/24` as a non-overlapping subnet. `10.42.1.128/25` overlaps, `10.43.2.0/24` lies outside VNet, and `10.42.0.0/23` overlaps.
+
+**NSG priority example:** deny inbound TCP 443 with priority 100 and allow TCP 443 at priority 200 → matching new traffic is **denied**, because priority 100 is evaluated first. Check effective rules at both NIC and subnet.
+
+| Feature | Critical exam difference |
+|---|---|
+| ASG | Match NSG rules by application role rather than hard-coded IP lists |
+| VNet peering | **Not transitive**: A↔B plus B↔C does not provide A↔C direct peering |
+| Blob private endpoint | Private IP + correct private DNS resolution |
+| Service endpoint | Still uses a supported service's public endpoint |
+| Point-to-site VPN | One remote client to Azure network |
+| Site-to-site VPN | Site/network to site/network |
+| UDR for Azure Firewall | Default route `0.0.0.0/0`, next-hop type **Virtual appliance**, firewall private IP |
+
+~~~mermaid
+flowchart LR
+    Laptop["Remote laptop"] -->|"P2S VPN"| VNet["Azure VNet"]
+    VNet --> Web["Web subnet"]
+    Web -->|"UDR 0.0.0.0/0"| Firewall["Azure Firewall"]
+    Firewall --> Internet["Internet"]
+    Web --> PE["Blob private endpoint"]
+    PE --> Blob["Storage"]
+~~~
+
+~~~bash
+az network vnet list -g rg-azure-lab -o table
+az network nsg list -g rg-azure-lab -o table
+az network route-table list -g rg-azure-lab -o table
+nslookup mystorageacct.blob.core.windows.net
+~~~
+
+The hostname is a placeholder. Run DNS checks from the **actual client network** to verify the private DNS zone link, DNS forwarding, routing and access controls.
+
+## 26. Traffic, Entra ID and App Service — questions 29–37
+
+| User requirement | Azure solution | Layer or special feature |
+|---|---|---|
+| Regional raw TCP/UDP backend distribution | Azure Load Balancer | Layer 4 |
+| Regional /shop and /api routing plus WAF | Application Gateway WAF | Layer 7 path-based routing |
+| Global HTTP caching and regional origin failover | Azure Front Door | Edge routing and caching |
+| DNS-based global endpoint selection | Traffic Manager | DNS response routing |
+| Eligible admin activates elevated role for an hour | Entra PIM | Time-bound privileged role |
+| Require MFA outside trusted locations | Conditional Access | Sign-in policy/location signal |
+| Release test at separate URL prior to production swap | App Service staging deployment slot | Supported App Service plan |
+| Access Key Vault secrets without storing a password | Managed identity | Needs target secret permissions |
+| Two same-sized workers become five | Scale out | Instance count increases |
+
+**Scale up** means larger worker size; **scale out** means more workers. App Service plan pricing and slot support depend on tier. A deployment slot gets a dedicated hostname and allows testing before swap. Mark environment-specific settings as slot settings.
+
+**Authorisation troubleshooting:** identity signs in successfully → inspect applicable RBAC scope and role permissions; then check policy-deny and service-specific data permissions. Conditional Access is an identity access policy, not a VM provisioning policy.
+
+## 27. Azure Monitor, backups and disaster recovery — questions 38–43
+
+~~~kusto
+Heartbeat
+| where TimeGenerated > ago(1h)
+| project TimeGenerated, Computer
+| order by TimeGenerated desc
+~~~
+
+~~~kusto
+Heartbeat
+| where TimeGenerated > ago(1d)
+| summarize LastHeartbeat=max(TimeGenerated), Samples=count() by Computer
+| order by LastHeartbeat desc
+~~~
+
+`take 60` selects records rather than filtering to sixty minutes. Alert **rules** specify evaluated conditions; **action groups** specify email, webhook and other supported actions. In Application Insights use **end-to-end transaction details** to identify slow downstream database or HTTP dependencies.
+
+**RPO/RTO example:** failure occurs at 10:00; last recoverable write at 09:45; service available again at 10:30. Actual possible data-loss window = **15 min**; observed restoration time = **30 min**.
+
+| Purpose | Feature |
+|---|---|
+| Recovery points for VM and files | Azure Backup |
+| Replication, failover and isolated test failover for VMs | Azure Site Recovery |
+| Restore an accidentally deleted protected VM file | File recovery from backup recovery point in Recovery Services vault |
+
+RPO and RTO are *business objectives*, not automatic guarantees of any Azure service. Test the full recovery path.
+
+## 28. Azure SQL and Cosmos DB — questions 44–49
+
+| Need | Choose |
+|---|---|
+| Managed SQL database for application | Azure SQL Database |
+| Supported instance-level SQL compatibility | Azure SQL Managed Instance |
+| Custom database server OS drivers/settings | SQL Server on Azure VM |
+| Undo a widespread mistaken update within backup retention | Point-in-time restore into a **separate** database |
+| Cross-region readable async SQL secondary | Active geo-replication |
+
+**PITR steps:** identify the time just before incorrect UPDATE → select a valid backup retention point → restore to separate database → validate data and perform controlled cutover. PITR does not directly roll back the original in-place database.
+
+**Cosmos RU calculation:** 80 reads/second × 5 RU/read = **400 RU/s** for those reads, excluding other operations. A poor partition key can concentrate nearly all requests on one logical partition (hot partition), producing throttling even if other partitions are idle.
+
+**Cosmos consistency (strongest to weakest):** Strong → Bounded staleness → Session → Consistent prefix → Eventual. **Session** consistency provides read-your-writes to clients retaining the correct session token.
+
+## 29. Bicep and Terraform lab — questions 50–52
+
+**Example parameter-driven Bicep** (outputs values only; does not create a VM):
+
+~~~bicep
+@description('Use separate instance sizes for dev and production')
+param vmSize string = 'Standard_B2s'
+param location string = resourceGroup().location
+
+output selectedVmSize string = vmSize
+output selectedLocation string = location
+~~~
+
+~~~bash
+# Preview Resource Manager changes without deploying
+az deployment group what-if -g rg-azure-lab -f main.bicep --parameters vmSize=Standard_B2s
+
+# Apply only after reviewing changes
+az deployment group create -g rg-azure-lab -f main.bicep --parameters vmSize=Standard_B2s
+
+terraform init       # Initialises backend and installs providers
+terraform fmt        # Formats .tf files
+terraform validate   # Checks syntax and configuration
+terraform plan       # Previews changes
+terraform apply      # Applies the reviewed changes
+~~~
+
+Distinguish **Bicep build** (compiles to JSON), **what-if** (previews operations), and **create** (deploys). Use an approved remote Terraform state configuration and avoid committing secrets.
+
+## 30. Azure Container Registry and AKS — questions 53–55
+
+~~~mermaid
+flowchart LR
+    Git["Source/CI"] -->|"Build and push"| ACR["Azure Container Registry"]
+    ACR -->|"Authenticated image pull"| AKS["AKS nodes"]
+    AKS --> Pod["Kubernetes Pods"]
+    Deploy["Deployment replicas=3"] --> Pod
+    Svc["Service"] --> Pod
+~~~
+
+~~~bash
+kubectl config current-context
+kubectl get deployments,pods,services -o wide
+kubectl scale deployment demo --replicas=3
+kubectl rollout status deployment/demo
+kubectl describe pod <pod-name>
+kubectl get events --sort-by=.lastTimestamp
+kubectl logs <pod-name> --previous
+~~~
+
+**ImagePullBackOff:** verify image registry/repository name, tag, existence, registry reachability and AKS node/kubelet pull permissions or image pull secret. **CrashLoopBackOff:** inspect previous logs, environment variables, command and probes. **Pending:** inspect scheduling, quotas, node resources and PVCs.
+
+## 31. Azure Functions, Logic Apps and messaging — questions 56–61
+
+| Pattern | Service | Reason |
+|---|---|---|
+| Execute Python/Java/C# on HTTP, timer or storage event | Azure Functions | Trigger initiates invocation |
+| Approval with email and business-system connectors | Azure Logic Apps | Low-code workflow |
+| Reliable order work queue, locks and dead-letter queue | Service Bus | Brokered message handling |
+| Sensor telemetry stream with consumer groups and replay | Event Hubs | Retained partitioned event stream |
+| Notify subscribers of a storage BlobCreated event | Event Grid | Event subscriptions and routing |
+
+**Trigger vs binding:** a Function's trigger defines what starts it; input/output bindings integrate with other services.
+
+**Exactly-once business effect design:** choose a stable `orderId`, atomically record/deduplicate processing, use a downstream payment provider's idempotency key if offered, and safely reconcile unclear outcomes after retries. Simply increasing timeout or adding workers does not prevent duplicate charges.
+
+~~~mermaid
+flowchart TD
+  M["Order message with orderId"] --> Check{"Processed already?"}
+  Check -->|"Yes"| Ack["Acknowledge"]
+  Check -->|"No"| Lock["Atomic claim / deduplication"]
+  Lock --> Pay["Payment with stable idempotency key"]
+  Pay --> Save["Persist final outcome"]
+  Save --> Ack
+~~~
+
+Message locks have expiration and messages can be redelivered. **Service Bus** uses DLQs for unprocessable messages; **Event Hubs** supports independent consumer-group replay within retention; **Event Grid** distributes notifications to subscribers and is not a durable consumer-group replay log.
+
+## 32. Guided instructor practicals
+
+| Lab | Duration | Instructions | Check |
+|---|---:|---|---|
+| Account/Git | 10 min | Select subscription, run `az account show`, stage main.bicep | Correct tenant and one-file staging |
+| Governance/cost | 15 min | Examine Policy assignments and set up a budget alert in portal | Know deny vs RBAC; alert ≠ spending stop |
+| Storage | 20 min | Compare Azure Files and Blob; inspect tier, SAS, versioning, static website | Identify SMB, archive rehydration and `$web` |
+| CIDR/NSG | 20 min | Calculate /27 capacity and compare priority 100/200 | 27 addresses; lower priority number checked first |
+| Private networking | 20 min | Compare DNS for service/private endpoints; inspect effective route | Private address and firewall next hop |
+| IaC | 15 min | Use Bicep what-if and Terraform init in lab | Preview vs initialise vs deploy |
+| AKS | 20 min | Examine deployments, pod events and logs on existing lab cluster | Troubleshoot ImagePullBackOff |
+| Monitoring/integration | 20 min | KQL last hour; match three event services to scenarios | Correct time filter and messaging selection |
+
+All resource-creation labs can incur Azure charges. Use a dedicated authorised lab subscription, check current prices/SKU availability, and clean up resources only after confirming no shared data or services depend on them.
+
+### Reference architecture: order processing
+
+~~~mermaid
+flowchart TD
+    Customer["Customer"] --> Front["Front Door"]
+    Front --> API["App Service API"]
+    API --> DB["Azure SQL Database"]
+    API --> Bus["Service Bus order queue"]
+    Bus --> Fn["Azure Function consumer"]
+    Fn --> DB
+    Fn --> Vault["Key Vault using managed identity"]
+    API --> Insights["Application Insights"]
+    Fn --> Insights
+~~~
+
+Discuss regional resilience, authentication, tracing, retry/idempotency, RPO/RTO, message DLQ and least privilege. A routing service or WAF by itself is not a full availability or security plan.
+
+## 33. Quick revision: self-test with explanations
+
+| Check yourself | Key fact |
+|---|---|
+| Stage one file | `git add main.bicep` |
+| Diagnose name failure | `nslookup app.example.com` |
+| Share of same-host Linux containers | Host kernel |
+| Show active subscription + tenant | `az account show` |
+| 30-day 99.9% downtime | 43.2 minutes |
+| 80% of ₹10,000 budget | ₹8,000 warning threshold (if configured) |
+| Azure /27 assignable count | 27 addresses |
+| NSG allow 200 vs deny 100 | Deny 100 evaluated first |
+| A↔B, B↔C | Not automatically A↔C |
+| VM compute release | `az vm deallocate` |
+| Windows SMB share | Azure Files |
+| Static Azure Storage website | `$web` |
+| Previous overwritten blob states | Blob versioning |
+| Global edge HTTP routing/caching | Front Door |
+| Regional path-based routing + WAF | Application Gateway WAF |
+| Browser SSH/RDP private VM | Bastion |
+| Temporary eligible administrator access | PIM |
+| Key Vault from App Service without secret | Managed identity and appropriate permissions |
+| KQL last hour | `where TimeGenerated > ago(1h)` |
+| Email + webhook for alert | Action group |
+| Test VM failover | Site Recovery |
+| Custom SQL guest OS requirement | SQL Server on Azure VM |
+| PITR of bad update | Restore separate database |
+| Reads at 80/s, 5 RU each | 400 RU/s |
+| Cosmos read-your-writes with token | Session consistency |
+| Bicep preview | `az deployment group what-if` |
+| Install Terraform providers | `terraform init` |
+| Private Kubernetes images | Azure Container Registry |
+| Three Deployment replicas | `kubectl scale deployment demo --replicas=3` |
+| Function invocation starts with | Trigger |
+| Low-code approval connectors | Logic Apps |
+| Atomic dedup on order ID | Prevent duplicate business operations |
+| Message locks and DLQ | Service Bus |
+| Telemetry replay + consumer groups | Event Hubs |
+| BlobCreated subscription routing | Event Grid |
+| Storage encryption keys controlled by customer | CMK in Key Vault with managed identity |
+
+## 34. Further reference and safe lab practices
+
+- [Microsoft Learn: Azure documentation](https://learn.microsoft.com/azure/)
+- [Microsoft Learn: Azure Policy](https://learn.microsoft.com/azure/governance/policy/overview)
+- [Microsoft Learn: IP address planning](https://learn.microsoft.com/azure/networking/design-guide/ip-planning)
+- [Microsoft Learn: Azure Storage CMKs](https://learn.microsoft.com/azure/storage/common/customer-managed-keys-overview)
+- [Microsoft Learn: Azure Functions triggers and bindings](https://learn.microsoft.com/azure/azure-functions/functions-triggers-bindings)
+- [Microsoft Learn: Cosmos DB consistency](https://learn.microsoft.com/azure/cosmos-db/consistency-levels)
+- [Kubernetes: kubectl reference](https://kubernetes.io/docs/reference/kubectl/)
+
+**Safety:** use a training subscription and check costs before deployment; do not paste secrets, account keys or SAS URLs into repositories. Validate any deletion/deallocation against ownership and dependencies first. Review Microsoft Learn for current limits, service availability, pricing and configuration details.
